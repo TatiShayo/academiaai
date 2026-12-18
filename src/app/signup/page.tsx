@@ -8,10 +8,12 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { LegalConsentCheckbox } from "@/components/legal/LegalConsentCheckbox";
 
 export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -19,12 +21,22 @@ export default function SignupPage() {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!acceptedTerms) {
+      setError("Please accept the Terms of Service and Privacy Policy to continue.");
+      return;
+    }
     setLoading(true);
     setError("");
 
     const { error } = await supabase.auth.signUp({
       email,
       password,
+      options: {
+        data: {
+          accepted_terms_version: "2026-10-31",
+          accepted_terms_at: new Date().toISOString(),
+        },
+      },
     });
 
     if (error) {
@@ -67,6 +79,10 @@ export default function SignupPage() {
                 minLength={6}
               />
             </div>
+            <LegalConsentCheckbox
+              checked={acceptedTerms}
+              onChange={setAcceptedTerms}
+            />
             {error && (
               <p className="text-sm text-destructive">{error}</p>
             )}
